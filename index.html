@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRONMIND – Sistema de Gerenciamento de Academia</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <style>
+    /* ============================================================
+       CSS VARIABLES & RESET
+    ============================================================ */
+    :root {
+      --bg-void:        #020810;
+      --bg-dark:        #040d1a;
+      --bg-panel:       #071428;
+      --bg-card:        #0a1c35;
+      --bg-input:       #061020;
+
+      --neon-cyan:      #00d9ff;
+      --neon-blue:      #1e90ff;
+      --neon-pale:      #7dd8ff;
+      --neon-dim:       rgba(0,217,255,0.12);
+      --neon-border:    rgba(0,217,255,0.3);
+      --neon-glow:      0 0 8px #00d9ff, 0 0 20px rgba(0,217,255,0.4);
+      --neon-glow-lg:   0 0 12px #00d9ff, 0 0 40px rgba(0,217,255,0.5), 0 0 80px rgba(0,217,255,0.15);
+
+      --text-white:     #e8f4ff;
+      --text-muted:     #5a8aaa;
+      --text-dim:       #2a4a66;
+
+      --red-alert:      #ff3355;
+      --yellow-warn:    #ffc820;
+      --green-ok:       #00ff88;
+
+      --sidebar-w:      240px;
+      --header-h:       64px;
+      --radius:         4px;
+      --transition:     0.22s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-void);
+      color: var(--text-white);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 15px;
+      overflow: hidden;
+    }
+
+    /* ============================================================
+       ANIMATED BACKGROUND GRID
+    ============================================================ */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,217,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,217,255,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 15% 50%, rgba(0,100,200,0.08) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 60% at 90% 20%, rgba(0,217,255,0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ============================================================
+       LAYOUT WRAPPER
+    ============================================================ */
+    #app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      height: 100vh;
+    }
+
+    /* ============================================================
+       SIDEBAR
+    ============================================================ */
+    .sidebar {
+      width: var(--sidebar-w);
+      height: 100vh;
+      background: linear-gradient(180deg, #061225 0%, #030c1c 100%);
+      border-right: 1px solid var(--neon-border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      left: 0; top: 0;
+      z-index: 100;
+      box-shadow: 4px 0 24px rgba(0,217,255,0.08);
+      flex-shrink: 0;
+    }
+
+    /* Logo block */
+    .sidebar-logo {
+      padding: 0 20px;
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--neon-border);
+      position: relative;
+      overflow: hidden;
+    }
+    .sidebar-logo::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: var(--neon-dim);
+      border: 1px solid var(--neon-cyan);
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--neon-cyan);
+      font-size: 16px;
+      box-shadow: var(--neon-glow);
+      flex-shrink: 0;
+    }
+
+    .logo-text {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      letter-spacing: 3px;
+      text-shadow: var(--neon-glow);
+      line-height: 1;
+    }
+
+    /* Nav */
+    .sidebar-nav {
+      flex: 1;
+      padding: 16px 0;
+      overflow-y: auto;
+    }
+
+    .nav-section-label {
+      padding: 12px 20px 6px;
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 20px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      transition: all var(--transition);
+      border-left: 2px solid transparent;
+      position: relative;
+    }
+
+    .nav-item i {
+      width: 18px;
+      text-align: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .nav-item:hover {
+      color: var(--neon-pale);
+      background: rgba(0,217,255,0.05);
+      border-left-color: rgba(0,217,255,0.4);
+    }
+
+    .nav-item.active {
+      color: var(--neon-cyan);
+      background: linear-gradient(90deg, rgba(0,217,255,0.1), transparent);
+      border-left-color: var(--neon-cyan);
+    }
+
+    .nav-item.active i {
+      text-shadow: var(--neon-glow);
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--neon-cyan);
+      color: var(--bg-dark);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* Sidebar footer */
+    .sidebar-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--neon-border);
+    }
+
+    .sidebar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--neon-dim);
+      border: 1px solid var(--neon-border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--neon-cyan);
+      font-size: 13px;
+    }
+
+    .user-info { line-height: 1.3; }
+    .user-name { font-size: 13px; font-weight: 600; color: var(--text-white); }
+    .user-role { font-size: 10px; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; }
+
+    /* ============================================================
+       MAIN AREA
+    ============================================================ */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ============================================================
+       HEADER
+    ============================================================ */
+    .header {
+      height: var(--header-h);
+      background: rgba(4,13,26,0.95);
+      border-bottom: 1px solid var(--neon-border);
+      display: flex;
+      align-items: center;
+      padding: 0 32px;
+      gap: 24px;
+      backdrop-filter: blur(8px);
+      position: relative;
+      z-index: 50;
+      flex-shrink: 0;
+    }
+    .header::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan) 30%, var(--neon-blue) 70%, transparent);
+    }
+
+    .header-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--neon-cyan);
+      letter-spacing: 4px;
+      text-shadow: var(--neon-glow-lg);
+    }
+
+    .header-sep {
+      width: 1px;
+      height: 28px;
+      background: var(--neon-border);
+    }
+
+    .header-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .header-clock {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      color: var(--neon-cyan);
+      letter-spacing: 2px;
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--green-ok);
+      letter-spacing: 1px;
+    }
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green-ok);
+      box-shadow: 0 0 6px var(--green-ok);
+      animation: pulse-dot 2s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ============================================================
+       CONTENT AREA
+    ============================================================ */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 32px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--neon-border) transparent;
+    }
+
+    .content::-webkit-scrollbar { width: 4px; }
+    .content::-webkit-scrollbar-track { background: transparent; }
+    .content::-webkit-scrollbar-thumb { background: var(--neon-border); border-radius: 4px; }
+
+    /* Screens */
+    .screen { display: none; animation: fadeIn 0.3s ease; }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Page header */
+    .page-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .page-icon {
+      width: 44px; height: 44px;
+      background: var(--neon-dim);
+      border: 1px solid var(--neon-cyan);
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--neon-cyan);
+      font-size: 18px;
+      box-shadow: var(--neon-glow);
+    }
+
+    .page-title-block h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-white);
+      letter-spacing: 2px;
+    }
+    .page-title-block p {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    .page-divider {
+      height: 1px;
+      background: linear-gradient(90deg, var(--neon-border), transparent);
+      margin-bottom: 24px;
+    }
+
+    /* ============================================================
+       DASHBOARD CARDS
+    ============================================================ */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--neon-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: all var(--transition);
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-blue));
+    }
+
+    .stat-card:hover {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 20px rgba(0,217,255,0.15);
+      transform: translateY(-2px);
+    }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: 'Share Tech Mono', monospace;
+      margin-bottom: 12px;
+    }
+
+    .stat-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      text-shadow: var(--neon-glow);
+      line-height: 1;
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .stat-icon-bg {
+      position: absolute;
+      right: 16px; bottom: 12px;
+      font-size: 40px;
+      color: rgba(0,217,255,0.06);
+    }
+
+    .stat-trend {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      margin-top: 8px;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+    .trend-up { background: rgba(0,255,136,0.1); color: var(--green-ok); }
+    .trend-down { background: rgba(255,51,85,0.1); color: var(--red-alert); }
+
+    /* Dashboard panels */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--neon-border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--neon-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+    }
+
+    .panel-body { padding: 16px 20px; }
+
+    /* Quick activity list */
+    .activity-list { list-style: none; }
+
+    .activity-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(0,217,255,0.06);
+      font-size: 13px;
+    }
+    .activity-item:last-child { border-bottom: none; }
+
+    .activity-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-cyan { background: var(--neon-cyan); box-shadow: 0 0 6px var(--neon-cyan); }
+    .dot-blue { background: var(--neon-blue); box-shadow: 0 0 6px var(--neon-blue); }
+    .dot-green { background: var(--green-ok); box-shadow: 0 0 6px var(--green-ok); }
+    .dot-yellow { background: var(--yellow-warn); box-shadow: 0 0 6px var(--yellow-warn); }
+
+    .activity-time {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: 'Share Tech Mono', monospace;
+      white-space: nowrap;
+    }
+
+    /* Progress bars */
+    .progress-list { display: flex; flex-direction: column; gap: 14px; }
+
+    .progress-item {}
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .progress-label { color: var(--text-white); font-weight: 500; }
+    .progress-pct { color: var(--neon-cyan); font-family: 'Share Tech Mono', monospace; }
+
+    .progress-bar {
+      height: 4px;
+      background: rgba(0,217,255,0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--neon-blue), var(--neon-cyan));
+      box-shadow: 0 0 6px var(--neon-cyan);
+    }
+
+    /* ============================================================
+       FORM STYLES
+    ============================================================ */
+    .form-card {
+      background: var(--bg-card);
+      border: 1px solid var(--neon-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .form-section-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--neon-cyan);
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--neon-border);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="date"],
+    input[type="number"],
+    input[type="time"],
+    textarea,
+    select {
+      background: var(--bg-input);
+      border: 1px solid rgba(0,217,255,0.2);
+      border-radius: var(--radius);
+      color: var(--text-white);
+      padding: 10px 14px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      transition: all var(--transition);
+      width: 100%;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 0 2px rgba(0,217,255,0.1), inset 0 0 10px rgba(0,217,255,0.04);
+    }
+
+    input::placeholder, textarea::placeholder { color: var(--text-dim); }
+
+    select option { background: var(--bg-panel); }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    .form-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--neon-border);
+    }
+
+    /* ============================================================
+       BUTTONS
+    ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: var(--radius);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      cursor: pointer;
+      border: none;
+      transition: all var(--transition);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(0,217,255,0.2), rgba(30,144,255,0.2));
+      border: 1px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+      box-shadow: 0 0 12px rgba(0,217,255,0.2);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, rgba(0,217,255,0.35), rgba(30,144,255,0.35));
+      box-shadow: var(--neon-glow);
+    }
+
+    .btn-secondary {
+      background: rgba(30,144,255,0.1);
+      border: 1px solid rgba(30,144,255,0.4);
+      color: var(--neon-blue);
+    }
+    .btn-secondary:hover {
+      border-color: var(--neon-blue);
+      box-shadow: 0 0 12px rgba(30,144,255,0.3);
+    }
+
+    .btn-danger {
+      background: rgba(255,51,85,0.1);
+      border: 1px solid rgba(255,51,85,0.4);
+      color: var(--red-alert);
+    }
+    .btn-danger:hover {
+      border-color: var(--red-alert);
+      box-shadow: 0 0 12px rgba(255,51,85,0.3);
+    }
+
+    .btn-success {
+      background: rgba(0,255,136,0.1);
+      border: 1px solid rgba(0,255,136,0.4);
+      color: var(--green-ok);
+    }
+    .btn-success:hover {
+      border-color: var(--green-ok);
+      box-shadow: 0 0 12px rgba(0,255,136,0.3);
+    }
+
+    .btn-sm { padding: 6px 14px; font-size: 9px; }
+
+    /* ============================================================
+       TABLE STYLES
+    ============================================================ */
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--neon-border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .table-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--neon-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .table-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--neon-cyan);
+    }
+
+    .table-search {
+      flex: 1;
+      max-width: 280px;
+      position: relative;
+    }
+
+    .table-search input {
+      padding-left: 36px;
+      font-size: 12px;
+    }
+
+    .table-search i {
+      position: absolute;
+      left: 12px;
+      top: 50%; transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead tr {
+      background: rgba(0,217,255,0.04);
+    }
+
+    th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: 'Share Tech Mono', monospace;
+      border-bottom: 1px solid var(--neon-border);
+      font-weight: 400;
+    }
+
+    td {
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--text-white);
+      border-bottom: 1px solid rgba(0,217,255,0.05);
+      font-weight: 500;
+    }
+
+    tbody tr {
+      transition: background var(--transition);
+    }
+
+    tbody tr:hover {
+      background: rgba(0,217,255,0.04);
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .badge-active { background: rgba(0,255,136,0.12); color: var(--green-ok); border: 1px solid rgba(0,255,136,0.25); }
+    .badge-expired { background: rgba(255,51,85,0.12); color: var(--red-alert); border: 1px solid rgba(255,51,85,0.25); }
+    .badge-warn { background: rgba(255,200,32,0.12); color: var(--yellow-warn); border: 1px solid rgba(255,200,32,0.25); }
+    .badge-full { background: rgba(255,51,85,0.12); color: var(--red-alert); border: 1px solid rgba(255,51,85,0.25); }
+    .badge-avail { background: rgba(0,217,255,0.12); color: var(--neon-cyan); border: 1px solid rgba(0,217,255,0.25); }
+
+    .td-actions { display: flex; gap: 6px; }
+
+    /* ============================================================
+       VALIDATION MESSAGES
+    ============================================================ */
+    .validation-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--neon-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-top: 20px;
+    }
+
+    .val-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--neon-cyan);
+      margin-bottom: 14px;
+    }
+
+    .val-msg {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+    .val-msg:last-child { margin-bottom: 0; }
+
+    .val-error {
+      background: rgba(255,51,85,0.08);
+      border: 1px solid rgba(255,51,85,0.3);
+      color: var(--red-alert);
+    }
+
+    .val-warn {
+      background: rgba(255,200,32,0.08);
+      border: 1px solid rgba(255,200,32,0.3);
+      color: var(--yellow-warn);
+    }
+
+    .val-ok {
+      background: rgba(0,255,136,0.08);
+      border: 1px solid rgba(0,255,136,0.3);
+      color: var(--green-ok);
+    }
+
+    .val-msg i { font-size: 15px; }
+
+    /* ============================================================
+       FREQUENCY SCREEN
+    ============================================================ */
+    .freq-grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 20px;
+    }
+
+    .freq-scanner {
+      background: var(--bg-card);
+      border: 1px solid var(--neon-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .scanner-icon {
+      width: 80px; height: 80px;
+      border: 2px solid var(--neon-cyan);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px;
+      color: var(--neon-cyan);
+      box-shadow: var(--neon-glow-lg);
+      position: relative;
+    }
+
+    .scanner-icon::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,217,255,0.2);
+      animation: scanner-pulse 2s infinite;
+    }
+
+    @keyframes scanner-pulse {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+
+    .scanner-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* ============================================================
+       CANCELLATION SCREEN
+    ============================================================ */
+    .cancel-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: rgba(255,51,85,0.06);
+      border: 1px solid rgba(255,51,85,0.25);
+      color: var(--red-alert);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+
+    /* ============================================================
+       SCROLLBAR
+    ============================================================ */
+    .sidebar-nav::-webkit-scrollbar { width: 3px; }
+    .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-nav::-webkit-scrollbar-thumb { background: var(--neon-border); }
+
+    /* ============================================================
+       DECORATIVE LINE
+    ============================================================ */
+    .scan-line {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+      margin: 20px 0;
+      opacity: 0.4;
+    }
+
+    /* ============================================================
+       RESPONSIVE (basic)
+    ============================================================ */
+    @media (max-width: 1200px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+      .dash-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 900px) {
+      :root { --sidebar-w: 60px; }
+      .logo-text, .nav-item span, .nav-badge, .user-info, .nav-section-label,
+      .sidebar-footer .user-info { display: none; }
+      .nav-item { justify-content: center; padding: 12px; }
+      .nav-item i { width: auto; }
+      .sidebar-logo { justify-content: center; }
+      .form-grid { grid-template-columns: 1fr; }
+      .freq-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================================================
+       SIDEBAR
+  ============================================================ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fas fa-brain"></i></div>
+      <div class="logo-text">IRONMIND</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Principal</div>
+
+      <div class="nav-item active" onclick="showScreen('dashboard', this)">
+        <i class="fas fa-chart-line"></i>
+        <span>Dashboard</span>
+      </div>
+
+      <div class="nav-section-label">Cadastros</div>
+
+      <div class="nav-item" onclick="showScreen('alunos', this)">
+        <i class="fas fa-user-graduate"></i>
+        <span>Alunos</span>
+        <span class="nav-badge">142</span>
+      </div>
+
+      <div class="nav-item" onclick="showScreen('instrutores', this)">
+        <i class="fas fa-id-badge"></i>
+        <span>Instrutores</span>
+      </div>
+
+      <div class="nav-item" onclick="showScreen('planos', this)">
+        <i class="fas fa-layer-group"></i>
+        <span>Planos</span>
+      </div>
+
+      <div class="nav-item" onclick="showScreen('aulas', this)">
+        <i class="fas fa-dumbbell"></i>
+        <span>Aulas</span>
+      </div>
+
+      <div class="nav-section-label">Operacoes</div>
+
+      <div class="nav-item" onclick="showScreen('inscricao', this)">
+        <i class="fas fa-plus-circle"></i>
+        <span>Inscricao</span>
+      </div>
+
+      <div class="nav-item" onclick="showScreen('cancelamento', this)">
+        <i class="fas fa-times-circle"></i>
+        <span>Cancelamento</span>
+      </div>
+
+      <div class="nav-item" onclick="showScreen('frequencia', this)">
+        <i class="fas fa-fingerprint"></i>
+        <span>Frequencia</span>
+      </div>
+
+      <div class="nav-section-label">Relatorios</div>
+
+      <div class="nav-item" onclick="showScreen('rel-frequencia', this)">
+        <i class="fas fa-calendar-check"></i>
+        <span>Frequencia</span>
+      </div>
+
+      <div class="nav-item" onclick="showScreen('rel-ocupacao', this)">
+        <i class="fas fa-chart-bar"></i>
+        <span>Ocupacao</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+        <div class="user-info">
+          <div class="user-name">Admin</div>
+          <div class="user-role">Gerente</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============================================================
+       MAIN
+  ============================================================ -->
+  <div class="main">
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-title">IRONMIND</div>
+      <div class="header-sep"></div>
+      <div class="header-sub">Sistema de Gerenciamento de Academia</div>
+      <div class="header-right">
+        <div class="header-clock" id="clock">00:00:00</div>
+        <div class="header-sep"></div>
+        <div class="header-status">
+          <div class="status-dot"></div>
+          SISTEMA ONLINE
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- ==================================================
+           DASHBOARD
+      ================================================== -->
+      <div class="screen active" id="screen-dashboard">
+        <div class="page-header">
+          <div class="page-icon"><i class="fas fa-chart-line"></i></div>
+          <div class="page-title-block">
+            <h1>DASHBOARD</h1>
+            <p>Visao geral do sistema em tempo real</p>
+          </div>
+        </div>
+        <div class="page-divider"></div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total de Alunos</div>
+            <div class="stat-value">142</div>
+            <div class="stat-sub">Matriculas ativas</div>
+            <div class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> +8 este mes</div>
+            <div class="stat-icon-bg"><i class="fas fa-user-graduate"></i></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Aulas Ativas</div>
+            <div class="stat-value">18</div>
+            <div class="stat-sub">Modalidades disponiveis</div>
+            <div class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> +2 novas</div>
+            <div class="stat-icon-bg"><i class="fas fa-dumbbell"></i></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Ocupacao Media</div>
+            <div class="stat-value">74%</div>
+            <div class="stat-sub">De todas as turmas</div>
+            <div class="stat-trend trend-down"><i class="fas fa-arrow-down"></i> -3% vs semana</div>
+            <div class="stat-icon-bg"><i class="fas fa-chart-pie"></i></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">Frequencia Hoje</div>
+            <div class="stat-value">89</div>
+            <div class="stat-sub">Check-ins registrados</div>
+            <div class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> +12 vs ontem</div>
+            <div class="stat-icon-bg"><i class="fas fa-fingerprint"></i></div>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <!-- Activity -->
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Atividade Recente</div>
+              <span class="badge badge-avail">AO VIVO</span>
+            </div>
+            <div class="panel-body">
+              <ul class="activity-list">
+                <li class="activity-item">
+                  <div class="activity-dot dot-green"></div>
+                  <div>
+                    <div style="font-size:13px; font-weight:600;">Joao Silva fez check-in</div>
+                    <div style="font-size:11px; color:var(--text-muted);">Musculacao — Turma A</div>
+                  </div>
+                  <div class="activity-time">14:32</div>
+                </li>
+                <li class="activity-item">
+                  <div class="activity-dot dot-cyan"></div>
+                  <div>
+                    <div style="font-size:13px; font-weight:600;">Maria Santos inscrita em Spinning</div>
+                    <div style="font-size:11px; color:var(--text-muted);">Inscricao realizada</div>
+                  </div>
+                  <div class="activity-time">14:18</div>
+                </li>
+                <li class="activity-item">
+                  <div class="activity-dot dot-yellow"></div>
+                  <div>
+                    <div style="font-size:13px; font-weight:600;">Plano de Carlos Melo vence em 3 dias</div>
+                    <div style="font-size:11px; color:var(--text-muted);">Alerta de renovacao</div>
+                  </div>
+                  <div class="activity-time">13:55</div>
+                </li>
+                <li class="activity-item">
+                  <div class="activity-dot dot-blue"></div>
+                  <div>
+                    <div style="font-size:13px; font-weight:600;">Novo aluno cadastrado: Ana Lima</div>
+                    <div style="font-size:11px; color:var(--text-muted);">Plano Trimestral</div>
+                  </div>
+                  <div class="activity-time">13:30</div>
+                </li>
+                <li class="activity-item">
+                  <div class="activity-dot dot-green"></div>
+                  <div>
+                    <div style="font-size:13px; font-weight:600;">Turma de Yoga — 100% ocupada</div>
+                    <div style="font-size:11px; color:var(--text-muted);">12 de 12 vagas preenchidas</div>
+                  </div>
+                  <div class="activity-time">13:00</div>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Occupation -->
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Ocupacao por Aula</div>
+            </div>
+            <div class="panel-body">
+              <div class="progress-list">
+                <div class="progress-item">
+                  <div class="progress-header">
+                    <span class="progress-label">Musculacao</span>
+                    <span class="progress-pct">92%</span>
+                  </div>
+                  <div class="progress-bar"><div class="progress-fill" style="width:92%;"></div></div>
+                </div>
+                <div class="progress-item">
+                  <div class="progress-header">
+                    <span class="progress-label">Spinning</span>
+                    <span class="progress-pct">78%</span>
+                  </div>
+                  <div class="progress-bar"><div class="progress-fill" style="width:78%;"></div></div>
+                </div>
+                <div class="progress-item">
+                  <div class="progress-header">
+                    <span class="progress-label">Yoga</span>
+                    <span class="progress-pct">100%</span>
+                  </div>
+                  <div class="progress-bar"><div class="progress-fill" style="width:100%; background:var(--red-alert); box-shadow: 0 0 6px var(--red-alert);"></div></div>
+                </div>
+                <div class="progress-item">
+                  <div class="progress-header">
+                    <span class="progress-label">Funcional</span>
+                    <span class="progress-pct">55%</span>
+                  </div>
+                  <div class="progress-bar"><div class="progress-fill" style="width:55%;"></div></div>
+                </div>
+                <div class="progress-item">
+                  <div class="progress-header">
+                    <span class="progress-label">Pilates</span>
+                    <span class="progress-pct">40%</span>
+                  </div>
+                  <div class="progress-bar"><div class="progress-fill" style="width:40%;"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================================================
+           ALUNOS
+      ================================================== -->
+      <div class="screen" id="screen-alunos">
+        <div class="page-header">
+          <div class="page-icon"><i class="fas fa-user-graduate"></i></div>
+          <div class="page-title-block">
+            <h1>CADASTRO DE ALUNOS</h1>
+            <p>Gerenciamento completo de alunos matriculados</p>
+          </div>
+        </div>
+        <div class="page-divider"></div>
+
+        <div class="form-card">
+          <div class="form-section-title">DADOS DO ALUNO</div>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Nome Completo</label>
+              <input type="text" placeholder="Ex: Joao Carlos da Silva" />
+            </div>
+            <div class="form-group">
+              <label>CPF</label>
+              <input type="text" placeholder="000.000.000-00" />
+            </div>
+            <div class="form-group">
+              <label>Telefone</label>
+              <input type="tel" placeholder="(11) 90000-0000" />
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" placeholder="email@exemplo.com" />
+            </div>
+            <div class="form-group">
+              <label>Data de Nascimento</label>
+              <input type="date" />
+            </div>
+            <div class="form-group">
+              <label>Data de Matricula</label>
+              <input type="date" />
+            </div>
+            <div class="form-group">
+              <label>Plano</label>
+              <select>
+                <option value="">Selecione o plano...</option>
+                <option>Mensal – R$ 89,90</option>
+                <option>Trimestral – R$ 239,90</option>
+                <option>Semestral – R$ 449,90</option>
+                <option>Anual – R$ 849,90</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary"><i class="fas fa-save"></i> Cadastrar</button>
+            <button class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Atualizar</button>
+            <button class="btn btn-danger"><i class="fas fa-trash"></i> Excluir</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">LISTA DE ALUNOS</div>
+            <div class="table-search">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="Buscar aluno..." />
+            </div>
+            <button class="btn btn-primary btn-sm"><i class="fas fa-file-export"></i> Exportar</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>CPF</th>
+                <th>Telefone</th>
+                <th>Plano</th>
+                <th>Matricula</th>
+                <th>Status</th>
+                <th>Acoes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Joao Carlos da Silva</td>
+                <td>123.456.789-00</td>
+                <td>(11) 98765-4321</td>
+                <td>Mensal</td>
+                <td>01/03/2025</td>
+                <td><span class="badge badge-active"><i class="fas fa-circle"></i> Ativo</span></td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td>Maria Aparecida Santos</td>
+                <td>987.654.321-00</td>
+                <td>(11) 91234-5678</td>
+                <td>Trimestral</td>
+                <td>15/01/2025</td>
+                <td><span class="badge badge-active"><i class="fas fa-circle"></i> Ativo</span></td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td>Carlos Eduardo Melo</td>
+                <td>456.789.123-00</td>
+                <td>(11) 94567-8901</td>
+                <td>Mensal</td>
+                <td>02/04/2025</td>
+                <td><span class="badge badge-warn"><i class="fas fa-exclamation-triangle"></i> Vencendo</span></td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td>Ana Paula Lima</td>
+                <td>321.654.987-00</td>
+                <td>(11) 97890-1234</td>
+                <td>Semestral</td>
+                <td>10/10/2024</td>
+                <td><span class="badge badge-expired"><i class="fas fa-times-circle"></i> Vencido</span></td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================================================
+           INSTRUTORES
+      ================================================== -->
+      <div class="screen" id="screen-instrutores">
+        <div class="page-header">
+          <div class="page-icon"><i class="fas fa-id-badge"></i></div>
+          <div class="page-title-block">
+            <h1>CADASTRO DE INSTRUTORES</h1>
+            <p>Gerenciamento da equipe tecnica da academia</p>
+          </div>
+        </div>
+        <div class="page-divider"></div>
+
+        <div class="form-card">
+          <div class="form-section-title">DADOS DO INSTRUTOR</div>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Nome Completo</label>
+              <input type="text" placeholder="Ex: Ricardo Fernandes" />
+            </div>
+            <div class="form-group">
+              <label>CPF</label>
+              <input type="text" placeholder="000.000.000-00" />
+            </div>
+            <div class="form-group">
+              <label>Especialidade</label>
+              <select>
+                <option value="">Selecione a especialidade...</option>
+                <option>Musculacao</option>
+                <option>Spinning</option>
+                <option>Yoga</option>
+                <option>Funcional</option>
+                <option>Pilates</option>
+                <option>Natacao</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Horario de Trabalho</label>
+              <select>
+                <option value="">Selecione o turno...</option>
+                <option>Manha (06:00 – 12:00)</option>
+                <option>Tarde (12:00 – 18:00)</option>
+                <option>Noite (18:00 – 23:00)</option>
+                <option>Integral</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary"><i class="fas fa-save"></i> Cadastrar</button>
+            <button class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Atualizar</button>
+            <button class="btn btn-danger"><i class="fas fa-trash"></i> Excluir</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">LISTA DE INSTRUTORES</div>
+            <div class="table-search">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="Buscar instrutor..." />
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>CPF</th>
+                <th>Especialidade</th>
+                <th>Turno</th>
+                <th>Aulas Atribuidas</th>
+                <th>Acoes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Ricardo Fernandes</td>
+                <td>111.222.333-44</td>
+                <td>Musculacao</td>
+                <td>Manha</td>
+                <td>3 aulas</td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td>Fernanda Castro</td>
+                <td>555.666.777-88</td>
+                <td>Yoga / Pilates</td>
+                <td>Tarde</td>
+                <td>2 aulas</td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td>Bruno Alves</td>
+                <td>999.000.111-22</td>
+                <td>Spinning / Funcional</td>
+                <td>Noite</td>
+                <td>2 aulas</td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================================================
+           PLANOS
+      ================================================== -->
+      <div class="screen" id="screen-planos">
+        <div class="page-header">
+          <div class="page-icon"><i class="fas fa-layer-group"></i></div>
+          <div class="page-title-block">
+            <h1>CADASTRO DE PLANOS</h1>
+            <p>Configuracao dos planos de assinatura</p>
+          </div>
+        </div>
+        <div class="page-divider"></div>
+
+        <div class="form-card">
+          <div class="form-section-title">DADOS DO PLANO</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nome do Plano</label>
+              <input type="text" placeholder="Ex: Plano Premium" />
+            </div>
+            <div class="form-group">
+              <label>Valor Mensal (R$)</label>
+              <input type="number" placeholder="0,00" />
+            </div>
+            <div class="form-group">
+              <label>Duracao (meses)</label>
+              <input type="number" placeholder="Ex: 3" />
+            </div>
+            <div class="form-group full">
+              <label>Descricao</label>
+              <textarea placeholder="Descreva os beneficios e restricoes do plano..."></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary"><i class="fas fa-save"></i> Cadastrar</button>
+            <button class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Atualizar</button>
+            <button class="btn btn-danger"><i class="fas fa-trash"></i> Excluir</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">PLANOS CADASTRADOS</div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Descricao</th>
+                <th>Valor</th>
+                <th>Duracao</th>
+                <th>Alunos</th>
+                <th>Acoes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Mensal</strong></td>
+                <td>Acesso completo por 1 mes</td>
+                <td style="color:var(--green-ok); font-family:'Share Tech Mono',monospace;">R$ 89,90</td>
+                <td>1 mes</td>
+                <td>68 alunos</td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td><strong>Trimestral</strong></td>
+                <td>Acesso completo por 3 meses</td>
+                <td style="color:var(--green-ok); font-family:'Share Tech Mono',monospace;">R$ 239,90</td>
+                <td>3 meses</td>
+                <td>42 alunos</td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td><strong>Semestral</strong></td>
+                <td>Acesso completo + personal 1x/semana</td>
+                <td style="color:var(--green-ok); font-family:'Share Tech Mono',monospace;">R$ 449,90</td>
+                <td>6 meses</td>
+                <td>24 alunos</td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td><strong>Anual</strong></td>
+                <td>Acesso VIP + personal 2x/semana</td>
+                <td style="color:var(--green-ok); font-family:'Share Tech Mono',monospace;">R$ 849,90</td>
+                <td>12 meses</td>
+                <td>8 alunos</td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================================================
+           AULAS
+      ================================================== -->
+      <div class="screen" id="screen-aulas">
+        <div class="page-header">
+          <div class="page-icon"><i class="fas fa-dumbbell"></i></div>
+          <div class="page-title-block">
+            <h1>CADASTRO DE AULAS</h1>
+            <p>Configuracao das turmas e modalidades</p>
+          </div>
+        </div>
+        <div class="page-divider"></div>
+
+        <div class="form-card">
+          <div class="form-section-title">DADOS DA AULA</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nome da Aula</label>
+              <input type="text" placeholder="Ex: Musculacao Turma A" />
+            </div>
+            <div class="form-group">
+              <label>Horario</label>
+              <input type="time" />
+            </div>
+            <div class="form-group">
+              <label>Capacidade Maxima</label>
+              <input type="number" placeholder="Ex: 20" />
+            </div>
+            <div class="form-group">
+              <label>Instrutor Responsavel</label>
+              <select>
+                <option value="">Selecione o instrutor...</option>
+                <option>Ricardo Fernandes – Musculacao</option>
+                <option>Fernanda Castro – Yoga/Pilates</option>
+                <option>Bruno Alves – Spinning/Funcional</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Dias da Semana</label>
+              <select>
+                <option value="">Selecione os dias...</option>
+                <option>Seg, Qua, Sex</option>
+                <option>Ter, Qui</option>
+                <option>Segunda a Sabado</option>
+                <option>Diario</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Modalidade</label>
+              <select>
+                <option value="">Selecione...</option>
+                <option>Musculacao</option>
+                <option>Spinning</option>
+                <option>Yoga</option>
+                <option>Funcional</option>
+                <option>Pilates</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary"><i class="fas fa-save"></i> Cadastrar</button>
+            <button class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Atualizar</button>
+            <button class="btn btn-danger"><i class="fas fa-trash"></i> Excluir</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">AULAS CADASTRADAS</div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Horario</th>
+                <th>Instrutor</th>
+                <th>Capacidade</th>
+                <th>Inscritos</th>
+                <th>Status</th>
+                <th>Acoes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Musculacao – Turma A</td>
+                <td style="font-family:'Share Tech Mono',monospace;">06:00</td>
+                <td>Ricardo Fernandes</td>
+                <td>30</td>
+                <td>27</td>
+                <td><span class="badge badge-avail">Disponivel</span></td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td>Yoga – Manha</td>
+                <td style="font-family:'Share Tech Mono',monospace;">08:00</td>
+                <td>Fernanda Castro</td>
+                <td>12</td>
+                <td>12</td>
+                <td><span class="badge badge-full">Lotada</span></td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td>Spinning – Noite</td>
+                <td style="font-family:'Share Tech Mono',monospace;">19:00</td>
+                <td>Bruno Alves</td>
+                <td>20</td>
+                <td>14</td>
+                <td><span class="badge badge-avail">Disponivel</span></td>
+                <td><div class="td-actions">
+                  <button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button>
+                  <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                </div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================================================
+           INSCRICAO
+      ================================================== -->
+      <div class="screen" id="screen-inscricao">
+        <div class="page-header">
+          <div class="page-icon"><i class="fas fa-plus-circle"></i></div>
+          <div class="page-title-block">
+            <h1>INSCRICAO EM AULA</h1>
+            <p>Vinculacao de alunos as turmas disponíveis</p>
+          </div>
+        </div>
+        <div class="page-divider"></div>
+
+        <div class="form-card">
+          <div class="form-section-title">SELECAO PARA INSCRICAO</div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Aluno</label>
+              <select>
+                <option value="">Selecione o aluno...</option>
+                <option>Joao Carlos da Silva – Plano Mensal (Ativo)</option>
+                <option>Maria Aparecida Santos – Plano Trimestral (Ativo)</option>
+                <option>Carlos Eduardo Melo – Plano Mensal (Vencendo)</option>
+                <option>Ana Paula Lima – Plano Semestral (VENCIDO)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Aula</label>
+              <select>
+                <option value="">Selecione a aula...</option>
+                <option>Musculacao – Turma A | 06:00 | 3 vagas</option>
+                <option>Yoga – Manha | 08:00 | LOTADA</option>
+                <option>Spinning – Noite | 19:00 | 6 vagas</option>
+                <option>Funcional – Tarde | 15:00 | 8 vagas</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-success"><i class="fas fa-check-circle"></i> Inscrever Aluno</button>
+          </div>
+        </div>
+
+        <!-- Validation panel -->
+        <div class="validation-panel">
+          <div class="val-title">VALIDACAO DO SISTEMA – REGRAS DE NEGOCIO</div>
+
+          <div class="val-msg val-error">
+            <i class="fas fa-times-circle"></i>
+            <div>
+              <strong>PLANO VENCIDO:</strong> O plano do aluno Ana Paula Lima venceu em 10/04/2025.
+              Renovacao necessaria antes da inscricao.
+            </div>
+          </div>
+
+          <div class="val-msg val-error">
+            <i class="fas fa-ban"></i>
+            <div>
+              <strong>AULA LOTADA:</strong> A turma de Yoga – Manha atingiu capacidade maxima (12/12).
+              Nenhuma inscricao pode ser realizada.
+            </div>
+          </div>
+
+          <div class="val-msg val-warn">
+            <i class="fas fa-clock"></i>
+            <div>
+              <strong>CONFLITO DE HORARIO:</strong> O aluno ja esta inscrito em uma aula as 06:00.
+              Selecione um horario diferente.
+            </div>
+          </div>
+
+          <div class="val-msg val-ok">
+            <i class="fas fa-check-circle"></i>
+            <div>
+              <strong>INSCRICAO VALIDA:</strong> Joao Carlos da Silva pode ser inscrito em Spinning – Noite (19:00).
+              Plano ativo, vagas disponíveis, sem conflito.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================================================
+           CANCELAMENTO
+      ================================================== -->
+      <div class="screen" id="screen-cancelamento">
+        <div class="page-header">
+          <div class="page-icon"><i class="fas fa-times-circle"></i></div>
+          <div class="page-title-block">
+            <h1>CANCELAMENTO DE INSCRICAO</h1>
+            <p>Remocao de alunos de turmas inscritas</p>
+          </div>
+        </div>
+        <div class="page-divider"></div>
+
+        <div class="form-card">
+          <div class="form-section-title">SELECAO PARA CANCELAMENTO</div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Aluno</label>
+              <select>
+                <option value="">Selecione o aluno...</option>
+                <option>Joao Carlos da Silva</option>
+                <option>Maria Aparecida Santos</option>
+                <option>Carlos Eduardo Melo</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Inscricao / Aula</label>
+              <select>
+                <option value="">Selecione a inscricao...</option>
+                <option>Musculacao – Turma A | 06:00 (Inscrito em 01/03/2025)</option>
+                <option>Spinning – Noite | 19:00 (Inscrito em 10/03/2025)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="cancel-status">
+            <i class="fas fa-exclamation-triangle"></i>
+            Esta acao ira remover permanentemente a inscricao do aluno na turma selecionada. Confirme antes de prosseguir.
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-danger"><i class="fas fa-times-circle"></i> Confirmar Cancelamento</button>
+            <button class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Voltar</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">HISTORICO DE CANCELAMENTOS</div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Aluno</th>
+                <th>Aula Cancelada</th>
+                <th>Data Inscricao</th>
+                <th>Data Cancelamento</th>
+                <th>Motivo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Ana Paula Lima</td>
+                <td>Pilates – Manha</td>
+                <td>10/01/2025</td>
+                <td>20/04/2025</td>
+                <td>Plano vencido</td>
+              </tr>
+              <tr>
+                <td>Carlos Eduardo Melo</td>
+                <td>Funcional – Tarde</td>
+                <td>15/02/2025</td>
+                <td>01/04/2025</td>
+                <td>Solicitacao do aluno</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================================================
+           FREQUENCIA
+      ================================================== -->
+      <div class="screen" id="screen-frequencia">
+        <div class="page-header">
+          <div class="page-icon"><i class="fas fa-fingerprint"></i></div>
+          <div class="page-title-block">
+            <h1>REGISTRO DE FREQUENCIA</h1>
+            <p>Check-in de presenca dos alunos</p>
+          </div>
+        </div>
+        <div class="page-divider"></div>
+
+        <div class="freq-grid">
+          <!-- Scanner -->
+          <div class="freq-scanner">
+            <div class="scanner-icon"><i class="fas fa-fingerprint"></i></div>
+            <div class="scanner-label">LEITOR DE PRESENCA</div>
+
+            <div class="form-group" style="width:100%">
+              <label>Selecionar Aluno</label>
+              <select>
+                <option value="">Selecione o aluno...</option>
+                <option>Joao Carlos da Silva</option>
+                <option>Maria Aparecida Santos</option>
+                <option>Carlos Eduardo Melo</option>
+                <option>Ana Paula Lima</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="width:100%">
+              <label>Aula / Turma</label>
+              <select>
+                <option value="">Selecione a turma...</option>
+                <option>Musculacao – Turma A (06:00)</option>
+                <option>Spinning – Noite (19:00)</option>
+                <option>Yoga – Manha (08:00)</option>
+              </select>
+            </div>
+
+            <button class="btn btn-success" style="width:100%; justify-content:center;">
+              <i class="fas fa-check-double"></i> Registrar Presenca
+            </button>
+
+            <div class="val-msg val-ok" style="width:100%;">
+              <i class="fas fa-check-circle"></i>
+              <div><strong>CHECK-IN REALIZADO</strong><br />
+              <span style="font-size:11px;">Joao Carlos da Silva – 14:32:07</span></div>
+            </div>
+          </div>
+
+          <!-- Recent check-ins -->
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Check-ins de Hoje</div>
+              <span style="font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--text-muted);">03/05/2026</span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Aluno</th>
+                    <th>Aula</th>
+                    <th>Hora</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Joao Carlos da Silva</td>
+                    <td>Musculacao – A</td>
+                    <td style="font-family:'Share Tech Mono',monospace;">14:32</td>
+                    <td><span class="badge badge-active">Presente</span></td>
+                  </tr>
+                  <tr>
+                    <td>Maria Aparecida Santos</td>
+                    <td>Spinning – Noite</td>
+                    <td style="font-family:'Share Tech Mono',monospace;">13:55</td>
+                    <td><span class="badge badge-active">Presente</span></td>
+                  </tr>
+                  <tr>
+                    <td>Bruno Costa</td>
+                    <td>Yoga – Manha</td>
+                    <td style="font-family:'Share Tech Mono',monospace;">08:10</td>
+                    <td><span class="badge badge-active">Presente</span></td>
+                  </tr>
+                  <tr>
+                    <td>Fernanda Rocha</td>
+                    <td>Funcional – Tarde</td>
+                    <td style="font-family:'Share Tech Mono',monospace;">15:02</td>
+                    <td><span class="badge badge-active">Presente</span></td>
+                  </tr>
+                  <tr>
+                    <td>Rafael Nunes</td>
+                    <td>Musculacao – A</td>
+                    <td style="font-family:'Share Tech Mono',monospace;">06:05</td>
+                    <td><span class="badge badge-active">Presente</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================================================
+           RELATORIO FREQUENCIA
+      ================================================== -->
+      <div class="screen" id="screen-rel-frequencia">
+        <div class="page-header">
+          <div class="page-icon"><i class="fas fa-calendar-check"></i></div>
+          <div class="page-title-block">
+            <h1>RELATORIO DE FREQUENCIA</h1>
+            <p>Historico consolidado de presencas por aluno</p>
+          </div>
+        </div>
+        <div class="page-divider"></div>
+
+        <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="stat-card">
+            <div class="stat-label">Total de Check-ins (mes)</div>
+            <div class="stat-value">1.847</div>
+            <div class="stat-icon-bg"><i class="fas fa-calendar-check"></i></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Media por Aluno</div>
+            <div class="stat-value">13</div>
+            <div class="stat-sub">visitas neste mes</div>
+            <div class="stat-icon-bg"><i class="fas fa-user"></i></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Alunos sem Frequencia</div>
+            <div class="stat-value" style="color:var(--red-alert); text-shadow:0 0 8px var(--red-alert);">7</div>
+            <div class="stat-sub">nos ultimos 15 dias</div>
+            <div class="stat-icon-bg"><i class="fas fa-user-slash"></i></div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">FREQUENCIA POR ALUNO</div>
+            <div class="table-search">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="Buscar aluno..." />
+            </div>
+            <button class="btn btn-primary btn-sm"><i class="fas fa-file-pdf"></i> Exportar PDF</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nome</th>
+                <th>Total de Visitas</th>
+                <th>Ultima Visita</th>
+                <th>Aula Favorita</th>
+                <th>Frequencia Media</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--text-muted); font-family:'Share Tech Mono',monospace;">001</td>
+                <td>Joao Carlos da Silva</td>
+                <td style="color:var(--neon-cyan); font-family:'Share Tech Mono',monospace;">28</td>
+                <td style="font-family:'Share Tech Mono',monospace;">03/05/2026</td>
+                <td>Musculacao</td>
+                <td><span class="badge badge-active">Alta</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-muted); font-family:'Share Tech Mono',monospace;">002</td>
+                <td>Maria Aparecida Santos</td>
+                <td style="color:var(--neon-cyan); font-family:'Share Tech Mono',monospace;">22</td>
+                <td style="font-family:'Share Tech Mono',monospace;">02/05/2026</td>
+                <td>Spinning</td>
+                <td><span class="badge badge-active">Alta</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-muted); font-family:'Share Tech Mono',monospace;">003</td>
+                <td>Carlos Eduardo Melo</td>
+                <td style="color:var(--yellow-warn); font-family:'Share Tech Mono',monospace;">9</td>
+                <td style="font-family:'Share Tech Mono',monospace;">28/04/2026</td>
+                <td>Funcional</td>
+                <td><span class="badge badge-warn">Media</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-muted); font-family:'Share Tech Mono',monospace;">004</td>
+                <td>Ana Paula Lima</td>
+                <td style="color:var(--red-alert); font-family:'Share Tech Mono',monospace;">2</td>
+                <td style="font-family:'Share Tech Mono',monospace;">15/04/2026</td>
+                <td>Yoga</td>
+                <td><span class="badge badge-expired">Baixa</span></td>
+              </tr>
+              <tr>
+                <td style="color:var(--text-muted); font-family:'Share Tech Mono',monospace;">005</td>
+                <td>Bruno Costa</td>
+                <td style="color:var(--neon-cyan); font-family:'Share Tech Mono',monospace;">19</td>
+                <td style="font-family:'Share Tech Mono',monospace;">03/05/2026</td>
+                <td>Yoga</td>
+                <td><span class="badge badge-active">Alta</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================================================
+           RELATORIO OCUPACAO
+      ================================================== -->
+      <div class="screen" id="screen-rel-ocupacao">
+        <div class="page-header">
+          <div class="page-icon"><i class="fas fa-chart-bar"></i></div>
+          <div class="page-title-block">
+            <h1>RELATORIO DE OCUPACAO</h1>
+            <p>Analise de capacidade e demanda por turma</p>
+          </div>
+        </div>
+        <div class="page-divider"></div>
+
+        <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="stat-card">
+            <div class="stat-label">Total de Turmas</div>
+            <div class="stat-value">18</div>
+            <div class="stat-icon-bg"><i class="fas fa-list"></i></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Turmas Lotadas</div>
+            <div class="stat-value" style="color:var(--red-alert); text-shadow:0 0 8px var(--red-alert);">3</div>
+            <div class="stat-icon-bg"><i class="fas fa-ban"></i></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Vagas Disponiveis</div>
+            <div class="stat-value" style="color:var(--green-ok); text-shadow:0 0 8px var(--green-ok);">87</div>
+            <div class="stat-icon-bg"><i class="fas fa-door-open"></i></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Ocupacao Geral</div>
+            <div class="stat-value">74%</div>
+            <div class="stat-icon-bg"><i class="fas fa-chart-pie"></i></div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">OCUPACAO POR TURMA</div>
+            <button class="btn btn-primary btn-sm"><i class="fas fa-file-excel"></i> Exportar XLS</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Aula / Turma</th>
+                <th>Instrutor</th>
+                <th>Horario</th>
+                <th>Inscritos</th>
+                <th>Capacidade</th>
+                <th>Ocupacao</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Musculacao – Turma A</strong></td>
+                <td>Ricardo Fernandes</td>
+                <td style="font-family:'Share Tech Mono',monospace;">06:00</td>
+                <td>27</td>
+                <td>30</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="flex:1;height:4px;background:rgba(0,217,255,0.1);border-radius:2px;">
+                      <div style="width:90%;height:100%;background:linear-gradient(90deg,var(--neon-blue),var(--neon-cyan));border-radius:2px;box-shadow:0 0 6px var(--neon-cyan);"></div>
+                    </div>
+                    <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--neon-cyan);">90%</span>
+                  </div>
+                </td>
+                <td><span class="badge badge-avail">Disponivel</span></td>
+              </tr>
+              <tr>
+                <td><strong>Yoga – Manha</strong></td>
+                <td>Fernanda Castro</td>
+                <td style="font-family:'Share Tech Mono',monospace;">08:00</td>
+                <td>12</td>
+                <td>12</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="flex:1;height:4px;background:rgba(255,51,85,0.1);border-radius:2px;">
+                      <div style="width:100%;height:100%;background:var(--red-alert);border-radius:2px;box-shadow:0 0 6px var(--red-alert);"></div>
+                    </div>
+                    <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--red-alert);">100%</span>
+                  </div>
+                </td>
+                <td><span class="badge badge-full">Lotada</span></td>
+              </tr>
+              <tr>
+                <td><strong>Spinning – Noite</strong></td>
+                <td>Bruno Alves</td>
+                <td style="font-family:'Share Tech Mono',monospace;">19:00</td>
+                <td>14</td>
+                <td>20</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="flex:1;height:4px;background:rgba(0,217,255,0.1);border-radius:2px;">
+                      <div style="width:70%;height:100%;background:linear-gradient(90deg,var(--neon-blue),var(--neon-cyan));border-radius:2px;box-shadow:0 0 6px var(--neon-cyan);"></div>
+                    </div>
+                    <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--neon-cyan);">70%</span>
+                  </div>
+                </td>
+                <td><span class="badge badge-avail">Disponivel</span></td>
+              </tr>
+              <tr>
+                <td><strong>Funcional – Tarde</strong></td>
+                <td>Bruno Alves</td>
+                <td style="font-family:'Share Tech Mono',monospace;">15:00</td>
+                <td>12</td>
+                <td>25</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="flex:1;height:4px;background:rgba(0,217,255,0.1);border-radius:2px;">
+                      <div style="width:48%;height:100%;background:linear-gradient(90deg,var(--neon-blue),var(--neon-cyan));border-radius:2px;box-shadow:0 0 6px var(--neon-cyan);"></div>
+                    </div>
+                    <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--neon-cyan);">48%</span>
+                  </div>
+                </td>
+                <td><span class="badge badge-avail">Disponivel</span></td>
+              </tr>
+              <tr>
+                <td><strong>Pilates – Manha</strong></td>
+                <td>Fernanda Castro</td>
+                <td style="font-family:'Share Tech Mono',monospace;">10:00</td>
+                <td>8</td>
+                <td>15</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="flex:1;height:4px;background:rgba(0,217,255,0.1);border-radius:2px;">
+                      <div style="width:53%;height:100%;background:linear-gradient(90deg,var(--neon-blue),var(--neon-cyan));border-radius:2px;box-shadow:0 0 6px var(--neon-cyan);"></div>
+                    </div>
+                    <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--neon-cyan);">53%</span>
+                  </div>
+                </td>
+                <td><span class="badge badge-avail">Disponivel</span></td>
+              </tr>
+              <tr>
+                <td><strong>Musculacao – Turma B</strong></td>
+                <td>Ricardo Fernandes</td>
+                <td style="font-family:'Share Tech Mono',monospace;">18:00</td>
+                <td>30</td>
+                <td>30</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="flex:1;height:4px;background:rgba(255,51,85,0.1);border-radius:2px;">
+                      <div style="width:100%;height:100%;background:var(--red-alert);border-radius:2px;box-shadow:0 0 6px var(--red-alert);"></div>
+                    </div>
+                    <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--red-alert);">100%</span>
+                  </div>
+                </td>
+                <td><span class="badge badge-full">Lotada</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+  /* ============================================================
+     NAVIGATION
+  ============================================================ */
+  function showScreen(id, navEl) {
+    // Hide all screens
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    // Show target
+    const target = document.getElementById('screen-' + id);
+    if (target) target.classList.add('active');
+    // Update nav
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (navEl) navEl.classList.add('active');
+  }
+
+  /* ============================================================
+     CLOCK
+  ============================================================ */
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    const el = document.getElementById('clock');
+    if (el) el.textContent = h + ':' + m + ':' + s;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+</script>
+</body>
+</html>
